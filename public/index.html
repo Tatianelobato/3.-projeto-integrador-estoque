@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Controle de Estoque - Projeto Integrador</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { margin: 0; background-color: #f4f6f9; color: #333; }
+    header { background-color: #1e3a8a; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 1.3rem; }
+    nav button { background: transparent; border: 1px solid rgba(255,255,255,0.4); color: white; padding: 8px 16px; margin-left: 8px; border-radius: 5px; cursor: pointer; font-weight: 600; }
+    nav button.active, nav button:hover { background: white; color: #1e3a8a; }
+    .container { max-width: 900px; margin: 30px auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    .section { display: none; }
+    .section.active { display: block; }
+    h2 { margin-top: 0; color: #1e3a8a; border-bottom: 2px solid #e5e7eb; padding-bottom: 10px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    .form-group { display: flex; flex-direction: column; }
+    .form-group.full { grid-column: span 2; }
+    label { font-weight: 600; margin-bottom: 5px; font-size: 0.9rem; }
+    input, select, textarea { padding: 10px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 0.95rem; }
+    button.btn-primary { background-color: #2563eb; color: white; border: none; padding: 12px 20px; border-radius: 5px; font-weight: bold; cursor: pointer; margin-top: 15px; }
+    button.btn-primary:hover { background-color: #1d4ed8; }
+    button.btn-danger { background-color: #dc2626; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; }
+    .alert { padding: 12px; border-radius: 5px; margin-bottom: 15px; display: none; font-weight: 600; }
+    .alert.success { background-color: #dcfce7; color: #166534; border: 1px solid #86efac; display: block; }
+    .alert.error { background-color: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; display: block; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { border: 1px solid #e2e8f0; padding: 10px; text-align: left; }
+    th { background-color: #f8fafc; }
+    .prod-card { background: #f8fafc; padding: 15px; border-radius: 6px; border: 1px solid #e2e8f0; margin-top: 15px; display: flex; gap: 15px; align-items: center; }
+    .prod-card img { width: 70px; height: 70px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Controle de Estoque | Faculdade Gran</h1>
+  <nav>
+    <button id="tab-fornecedores" class="active" onclick="mudarAba('fornecedores')">1. Fornecedores</button>
+    <button id="tab-produtos" onclick="mudarAba('produtos')">2. Produtos</button>
+    <button id="tab-associacao" onclick="mudarAba('associacao')">3. Associação Produto/Fornecedor</button>
+  </nav>
+</header>
+
+<div class="container">
+  <div id="alerta" class="alert"></div>
+
+  <!-- TELA 1: CADASTRO DE FORNECEDOR -->
+  <div id="sec-fornecedores" class="section active">
+    <h2>Cadastro de Fornecedor</h2>
+    <form id="form-fornecedor" class="form-grid" onsubmit="salvarFornecedor(event)">
+      <div class="form-group">
+        <label>Nome da Empresa *</label>
+        <input type="text" id="f-nome" placeholder="Insira o nome da empresa" required />
+      </div>
+      <div class="form-group">
+        <label>CNPJ *</label>
+        <input type="text" id="f-cnpj" placeholder="00.000.000/0000-00" maxlength="18" oninput="mascaraCNPJ(this)" required />
+      </div>
+      <div class="form-group full">
+        <label>Endereço *</label>
+        <input type="text" id="f-endereco" placeholder="Insira o endereço completo da empresa" required />
+      </div>
+      <div class="form-group">
+        <label>Telefone *</label>
+        <input type="text" id="f-telefone" placeholder="(00) 00000-0000" maxlength="15" oninput="mascaraTelefone(this)" required />
+      </div>
+      <div class="form-group">
+        <label>E-mail *</label>
+        <input type="email" id="f-email" placeholder="exemplo@fornecedor.com" required />
+      </div>
+      <div class="form-group full">
+        <label>Contato Principal *</label>
+        <input type="text" id="f-contato" placeholder="Nome do contato principal" required />
+      </div>
+      <div class="form-group full">
+        <button type="submit" class="btn-primary">Cadastrar Fornecedor</button>
+      </div>
+    </form>
+
+    <h3>Fornecedores Cadastrados</h3>
+    <table>
+      <thead>
+        <tr><th>Empresa</th><th>CNPJ</th><th>Telefone</th><th>Contato</th></tr>
+      </thead>
+      <tbody id="lista-fornecedores"></tbody>
+    </table>
+  </div>
+
+  <!-- TELA 2: CADASTRO DE PRODUTO -->
+  <div id="sec-produtos" class="section">
+    <h2>Cadastro de Produto</h2>
+    <form id="form-produto" class="form-grid" onsubmit="salvarProduto(event)">
+      <div class="form-group">
+        <label>Nome do Produto *</label>
+        <input type="text" id="p-nome" placeholder="Insira o nome do produto" required />
+      </div>
+      <div class="form-group">
+        <label>Código de Barras</label>
+        <input type="text" id="p-codigo" placeholder="Insira o código de barras" />
+      </div>
+      <div class="form-group full">
+        <label>Descrição *</label>
+        <textarea id="p-descricao" rows="2" placeholder="Descreva brevemente o produto" required></textarea>
+      </div>
+      <div class="form-group">
+        <label>Quantidade em Estoque</label>
+        <input type="number" id="p-quantidade" placeholder="Quantidade disponível" min="0" />
+      </div>
+      <div class="form-group">
+        <label>Categoria *</label>
+        <select id="p-categoria" onchange="verificarOutro(this.value)" required>
+          <option value="">Selecione uma categoria</option>
+          <option value="Eletrônicos">Eletrônicos</option>
+          <option value="Alimentos">Alimentos</option>
+          <option value="Vestuário">Vestuário</option>
+          <option value="Limpeza">Limpeza</option>
+          <option value="Outro">Outro</option>
+        </select>
+      </div>
+      <div class="form-group full" id="grupo-outra-categoria" style="display:none;">
+        <label>Especifique a Categoria *</label>
+        <input type="text" id="p-outra-categoria" placeholder="Digite o nome da nova categoria" />
+      </div>
+      <div class="form-group">
+        <label>Data de Validade</label>
+        <input type="date" id="p-validade" />
+      </div>
+      <div class="form-group">
+        <label>Imagem do Produto</label>
+        <input type="file" id="p-imagem" accept="image/*" />
+      </div>
+      <div class="form-group full">
+        <button type="submit" class="btn-primary">Cadastrar Produto</button>
+      </div>
+    </form>
+
+    <h3>Produtos Cadastrados</h3>
+    <table>
+      <thead>
+        <tr><th>Produto</th><th>Cód. Barras</th><th>Categoria</th><th>Qtd</th></tr>
+      </thead>
+      <tbody id="lista-produtos"></tbody>
+    </table>
+  </div>
+
+  <!-- TELA 3: ASSOCIAÇÃO DE FORNECEDOR A PRODUTO -->
+  <div id="sec-associacao" class="section">
+    <h2>Associação de Fornecedor a Produto</h2>
+    <div class="form-group">
+      <label>Selecione o Produto</label>
+      <select id="a-produto" onchange="carregarDetalhesProduto()">
+        <option value="">Escolha um produto...</option>
+      </select>
+    </div>
+
+    <div id="detalhes-produto-box" style="display:none;">
+      <div class="prod-card" id="detalhes-produto-info"></div>
+
+      <div class="form-grid" style="margin-top: 20px; align-items: end;">
+        <div class="form-group">
+          <label>Selecione o Fornecedor para Associar</label>
+          <select id="a-fornecedor">
+            <option value="">Selecione um fornecedor...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <button type="button" class="btn-primary" style="margin-top:0;" onclick="associarFornecedor()">Associar Fornecedor</button>
+        </div>
+      </div>
+
+      <h3>Fornecedores Associados a este Produto</h3>
+      <table>
+        <thead>
+          <tr><th>Nome do Fornecedor</th><th>CNPJ</th><th>Ação</th></tr>
+        </thead>
+        <tbody id="lista-associados"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  let produtosCache = [];
+
+  function mostrarAlerta(msg, tipo) {
+    const el = document.getElementById('alerta');
+    el.textContent = msg;
+    el.className = 'alert ' + tipo;
+    setTimeout(() => { el.className = 'alert'; }, 4500);
+  }
+
+  function mudarAba(aba) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('sec-' + aba).classList.add('active');
+    document.getElementById('tab-' + aba).classList.add('active');
+    if (aba === 'fornecedores') carregarFornecedores();
+    if (aba === 'produtos') carregarProdutos();
+    if (aba === 'associacao') prepararAssociacao();
+  }
+
+  function mascaraCNPJ(i) {
+    let v = i.value.replace(/\D/g, '');
+    v = v.replace(/^(\d{2})(\d)/, '$1.$2');
+    v = v.replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3');
+    v = v.replace(/\.(\d{3})(\d)/, '.$1/$2');
+    v = v.replace(/(\d{4})(\d)/, '$1-$2');
+    i.value = v;
+  }
+
+  function mascaraTelefone(i) {
+    let v = i.value.replace(/\D/g, '');
+    v = v.replace(/^(\d{2})(\d)/g, '($1) $2');
+    v = v.replace(/(\d)(\d{4})$/, '$1-$2');
+    i.value = v;
+  }
+
+  function verificarOutro(val) {
+    document.getElementById('grupo-outra-categoria').style.display = val === 'Outro' ? 'flex' : 'none';
+  }
+
+  async function carregarFornecedores() {
+    const res = await fetch('/api/fornecedores');
+    const dados = await res.json();
+    const tbody = document.getElementById('lista-fornecedores');
+    tbody.innerHTML = dados.map(f => `<tr><td>${f.nome}</td><td>${f.cnpj}</td><td>${f.telefone}</td><td>${f.contato}</td></tr>`).join('');
+  }
+
+  async function salvarFornecedor(e) {
+    e.preventDefault();
+    const body = {
+      nome: document.getElementById('f-nome').value,
+      cnpj: document.getElementById('f-cnpj').value,
+      endereco: document.getElementById('f-endereco').value,
+      telefone: document.getElementById('f-telefone').value,
+      email: document.getElementById('f-email').value,
+      contato: document.getElementById('f-contato').value
+    };
+    const res = await fetch('/api/fornecedores', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!res.ok) return mostrarAlerta(data.erro, 'error');
+    mostrarAlerta(data.mensagem, 'success');
+    e.target.reset();
+    carregarFornecedores();
+  }
+
+  function lerImagemBase64(file) {
+    return new Promise((resolve) => {
+      if (!file) return resolve(null);
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function carregarProdutos() {
+    const res = await fetch('/api/produtos');
+    produtosCache = await res.json();
+    const tbody = document.getElementById('lista-produtos');
+    tbody.innerHTML = produtosCache.map(p => `<tr><td>${p.nome}</td><td>${p.codigo_barras || '-'}</td><td>${p.categoria}</td><td>${p.quantidade}</td></tr>`).join('');
+  }
+
+  async function salvarProduto(e) {
+    e.preventDefault();
+    let cat = document.getElementById('p-categoria').value;
+    if (cat === 'Outro') cat = document.getElementById('p-outra-categoria').value || 'Outro';
+    const file = document.getElementById('p-imagem').files[0];
+    const imagem = await lerImagemBase64(file);
+
+    const body = {
+      nome: document.getElementById('p-nome').value,
+      codigo_barras: document.getElementById('p-codigo').value,
+      descricao: document.getElementById('p-descricao').value,
+      quantidade: document.getElementById('p-quantidade').value,
+      categoria: cat,
+      validade: document.getElementById('p-validade').value,
+      imagem
+    };
+    const res = await fetch('/api/produtos', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!res.ok) return mostrarAlerta(data.erro, 'error');
+    mostrarAlerta(data.mensagem, 'success');
+    e.target.reset();
+    document.getElementById('grupo-outra-categoria').style.display = 'none';
+    carregarProdutos();
+  }
+
+  async function prepararAssociacao() {
+    await carregarProdutos();
+    const resF = await fetch('/api/fornecedores');
+    const fornecedores = await resF.json();
+
+    const selP = document.getElementById('a-produto');
+    selP.innerHTML = '<option value="">Escolha um produto...</option>' + produtosCache.map(p => `<option value="${p.id}">${p.nome}</option>`).join('');
+
+    const selF = document.getElementById('a-fornecedor');
+    selF.innerHTML = '<option value="">Selecione um fornecedor...</option>' + fornecedores.map(f => `<option value="${f.id}">${f.nome} (${f.cnpj})</option>`).join('');
+    document.getElementById('detalhes-produto-box').style.display = 'none';
+  }
+
+  async function carregarDetalhesProduto() {
+    const id = document.getElementById('a-produto').value;
+    const box = document.getElementById('detalhes-produto-box');
+    if (!id) { box.style.display = 'none'; return; }
+
+    const prod = produtosCache.find(p => p.id == id);
+    document.getElementById('detalhes-produto-info').innerHTML = `
+      ${prod.imagem ? `<img src="${prod.imagem}" alt="Produto" />` : ''}
+      <div>
+        <strong>${prod.nome}</strong> (Cód: ${prod.codigo_barras || 'N/A'})<br/>
+        <small>${prod.descricao}</small><br/>
+        <span>Estoque atual: <strong>${prod.quantidade}</strong> | Categoria: ${prod.categoria}</span>
+      </div>
+    `;
+    box.style.display = 'block';
+    listarAssociados(id);
+  }
+
+  async function listarAssociados(produtoId) {
+    const res = await fetch(`/api/produtos/${produtoId}/fornecedores`);
+    const lista = await res.json();
+    const tbody = document.getElementById('lista-associados');
+    tbody.innerHTML = lista.map(f => `
+      <tr>
+        <td>${f.nome}</td>
+        <td>${f.cnpj}</td>
+        <td><button class="btn-danger" onclick="desassociar(${produtoId}, ${f.id})">Desassociar</button></td>
+      </tr>
+    `).join('');
+  }
+
+  async function associarFornecedor() {
+    const produto_id = document.getElementById('a-produto').value;
+    const fornecedor_id = document.getElementById('a-fornecedor').value;
+    const res = await fetch('/api/associacoes', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ produto_id, fornecedor_id })
+    });
+    const data = await res.json();
+    if (!res.ok) return mostrarAlerta(data.erro, 'error');
+    mostrarAlerta(data.mensagem, 'success');
+    listarAssociados(produto_id);
+  }
+
+  async function desassociar(produtoId, fornecedorId) {
+    const res = await fetch(`/api/associacoes/${produtoId}/${fornecedorId}`, { method: 'DELETE' });
+    const data = await res.json();
+    mostrarAlerta(data.mensagem, 'success');
+    listarAssociados(produtoId);
+  }
+
+  carregarFornecedores();
+</script>
+</body>
+</html>
